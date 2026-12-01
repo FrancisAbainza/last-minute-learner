@@ -28,15 +28,15 @@ A study companion web app that turns uploaded documents and topic prompts into A
 - Store and manage generated reviewers, flashcards, and quizzes per user
 - Backend API built with Flask + SQLAlchemy
 - PostgreSQL-compatible database support via `DATABASE_URL`
-- CORS-enabled server-to-server auth with a shared secret
+- Server-to-server authentication with a shared secret
 
 ## Tech Stack
 
 - Frontend: Next.js 16, React 19, TypeScript, Tailwind CSS
 - Auth: Clerk for user sign-in and session handling
-- Backend: Flask, Flask-SQLAlchemy, Flask-CORS
+- Backend: Flask, Flask-SQLAlchemy
 - Database: PostgreSQL-compatible database (Neon or any supported provider)
-- Deployment: `gunicorn` + Flask backend
+- Deployment: Vercel Services (Next.js frontend + private Flask backend)
 
 ## Repository Structure
 
@@ -81,10 +81,10 @@ INTERNAL_SERVICE_SECRET=<shared-service-secret>
 - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`: Clerk publishable key used in the frontend.
 - `CLERK_SECRET_KEY`: Clerk secret key for server-side Clerk API calls or backend routes.
 - `AI_GATEWAY_API_KEY`: API key for the AI gateway or provider used by your app.
-- `FLASK_API_URL`: URL of the Flask backend service.
+- `FLASK_API_URL`: Set automatically by the Vercel service binding in deployments. For local development, set it to `http://localhost:5000`.
 - `INTERNAL_SERVICE_SECRET`: shared secret used by the frontend when calling the backend.
 
-Also configure any additional Clerk values required by your Clerk project and the frontend deployment.
+Configure `DATABASE_URL` for the backend and `INTERNAL_SERVICE_SECRET` for both services in Vercel's environment variables. Also configure the Clerk keys and `AI_GATEWAY_API_KEY` for the frontend, plus any additional Clerk values required by your project.
 
 ## Run Locally
 
@@ -124,18 +124,18 @@ The backend exposes authenticated routes under `/reviewers`:
 - `X-Service-Secret`: shared internal secret
 - `X-User-Id`: authenticated user ID from Clerk
 
-## Production
+## Deploy both services to one Vercel project
 
-A `Procfile` is included for deployment environments that support `gunicorn`. Example entry:
+The root `vercel.json` configures the repository as a Vercel Services project:
 
-```procfile
-web: gunicorn app:app
-```
+- `frontend/` is the public Next.js service and owns all incoming routes.
+- `backend/` is a private Flask service. The frontend receives its deployment-specific URL through the `FLASK_API_URL` binding.
+- Next.js keeps handling `/api/reviewers`; Flask is called through the private binding, so no public route conflicts with Next.js API routes.
 
-Make sure your production environment provides the required environment variables and a PostgreSQL-compatible database.
+In Vercel, import the repository with the repository root as the project root and configure it as a Services project. Set the environment variables listed above and deploy. Vercel Services is currently in beta. The Flask `Procfile` remains for hosts that deploy the backend separately.
 
 ## Notes
 
 - The backend creates database tables automatically on startup.
 - This project assumes Clerk handles user authentication in the frontend and forwards the authenticated user ID to the backend.
-- Adjust CORS and service auth settings for your deployment environment.
+- Adjust service authentication settings for your deployment environment.

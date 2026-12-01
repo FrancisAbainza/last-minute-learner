@@ -6,9 +6,9 @@ import { z } from "zod";
 import { generateReviewer } from "./reviewer-generator";
 import { redirect } from "next/navigation";
 import { ReviewerData, ReviewerOutput } from "@/schemas/reviewer-schema";
+import { backendApiUrl } from "@/lib/backend-api";
 
 const model = gateway("openai/gpt-4o-mini");
-const BACKEND_URL = process.env.FLASK_API_URL ?? "http://localhost:5000";
 const SERVICE_SECRET = process.env.INTERNAL_SERVICE_SECRET ?? "";
 
 // ---------------------------------------------------------------------------
@@ -68,7 +68,7 @@ export async function resolvePrompt(prompt: string): Promise<ResolveResult> {
     let cache: ReviewerData[] | null = null;
     return async () => {
       if (cache) return cache;
-      const res = await fetch(`${BACKEND_URL}/reviewers`, { headers: serviceHeaders });
+      const res = await fetch(backendApiUrl("reviewers"), { headers: serviceHeaders });
       if (!res.ok) return [];
       cache = (await res.json()) as ReviewerData[];
       return cache;
@@ -204,7 +204,7 @@ export async function executeConfirmedAction(action: PendingAction): Promise<Don
     switch (action.type) {
       case "createReviewer": {
         // Reuse pre-generated reviewerData — no second generateReviewer() call needed
-        const res = await fetch(`${BACKEND_URL}/reviewers`, {
+        const res = await fetch(backendApiUrl("reviewers"), {
           method: "POST",
           headers: serviceHeaders,
           body: JSON.stringify(action.reviewerData),
@@ -217,7 +217,7 @@ export async function executeConfirmedAction(action: PendingAction): Promise<Don
       }
 
       case "deleteReviewer": {
-        const res = await fetch(`${BACKEND_URL}/reviewers/${action.reviewerId}`, {
+        const res = await fetch(backendApiUrl(`reviewers/${action.reviewerId}`), {
           method: "DELETE",
           headers: serviceHeaders,
         });

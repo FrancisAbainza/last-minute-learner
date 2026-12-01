@@ -1,15 +1,15 @@
 import { auth } from "@clerk/nextjs/server"
 import { redirect } from "next/navigation"
 import { NextResponse } from "next/server"
+import { backendApiUrl } from "@/lib/backend-api"
 
-const BACKEND_URL = process.env.FLASK_API_URL ?? "http://localhost:5000"
 const SERVICE_SECRET = process.env.INTERNAL_SERVICE_SECRET ?? ""
 
 export async function GET() {
   const { userId } = await auth();
   if (!userId) redirect("/");
 
-  const res = await fetch(`${BACKEND_URL}/reviewers`, {
+  const res = await fetch(backendApiUrl("reviewers"), {
     headers: {
       "Content-Type": "application/json",
       "X-User-Id": userId,
